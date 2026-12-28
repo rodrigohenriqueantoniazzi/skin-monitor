@@ -1,0 +1,40 @@
+name: Monitor Butterfly Gamma Doppler
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # o GitHub pode atrasar alguns minutos
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: monitor
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Checar preços (4 fases)
+        env:
+          TARGET_BRL: ${{ vars.TARGET_BRL || '6500' }}
+          MARGIN_PCT: ${{ vars.MARGIN_PCT || '5' }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          CSFLOAT_API_KEY: ${{ secrets.CSFLOAT_API_KEY }}
+        run: |
+          for ph in "Phase 1" "Phase 2" "Phase 3" "Phase 4"; do
+            PHASE="$ph" node monitor.mjs || true
+          done
+      - name: Salvar estado dos alertas
+        run: |
+          if [ -n "$(git status --porcelain 'state-*.json')" ]; then
+            git config user.name "skin-monitor"
+            git config user.email "actions@users.noreply.github.com"
+            git add state-*.json
+            git commit -m "estado do alerta"
+            git push
+          fi
