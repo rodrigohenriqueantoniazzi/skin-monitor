@@ -49,9 +49,13 @@ const sources = {
       headers: { "Accept-Encoding": "br" },
     });
     const exact = data.find((i) => i.market_hash_name === phaseName);
-    const it = exact || data.find((i) => i.market_hash_name === CFG.baseName);
+    if (exact && exact.min_price != null)
+      return { price: exact.min_price, exactPhase: true, url: exact.market_page, note: `${exact.quantity} anúncios` };
+    // A Skinport não separa fase: checa só uma vez (na passada da Phase 1) e avisa qualquer fase
+    if (CFG.phase !== "Phase 1") return { skip: "Skinport checada na passada da Phase 1" };
+    const it = data.find((i) => i.market_hash_name === CFG.baseName);
     if (!it || it.min_price == null) return null;
-    return { price: it.min_price, exactPhase: !!exact, url: it.market_page, note: `${it.quantity} anúncios` };
+    return { price: it.min_price, exactPhase: true, anyPhase: true, url: it.market_page, note: `${it.quantity} anúncios, fase não informada: confira no link` };
   },
 
   async CSFloat() {
@@ -171,7 +175,7 @@ async function main() {
       const body =
         hits.map((r) => `${r.name}: ${brl(r.price)}${r.note ? ` (${r.note})` : ""}\n${r.url}`).join("\n\n") +
         `\n\nAlvo: ${brl(CFG.targetBRL)}`;
-      const title = `Butterfly Gamma Doppler ${CFG.phase} a ${brl(best.price)}!`;
+      const title = `Butterfly Gamma Doppler ${best.anyPhase ? "(fase a conferir)" : CFG.phase} a ${brl(best.price)} em ${best.name}!`;
       const via = await notify(title, body, best.url);
       console.log(via.length ? `Aviso enviado via ${via.join(", ")}` : "ALERTA (nenhum canal configurado)");
       state.lastAlertPrice = best.price;
