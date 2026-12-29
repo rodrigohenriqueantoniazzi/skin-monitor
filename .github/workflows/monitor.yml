@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "*/5 * * * *"   # o GitHub pode atrasar alguns minutos
   workflow_dispatch:
+    inputs:
+      teste:
+        description: "Só mandar mensagem de teste"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -25,7 +30,13 @@ jobs:
           MARGIN_PCT: ${{ vars.MARGIN_PCT || '5' }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           CSFLOAT_API_KEY: ${{ secrets.CSFLOAT_API_KEY }}
+          ZAPI_INSTANCE_ID: ${{ secrets.ZAPI_INSTANCE_ID }}
+          ZAPI_TOKEN: ${{ secrets.ZAPI_TOKEN }}
+          ZAPI_CLIENT_TOKEN: ${{ secrets.ZAPI_CLIENT_TOKEN }}
+          WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
+          TEST_NOTIFY: ${{ inputs.teste && 'true' || 'false' }}
         run: |
+          if [ "$TEST_NOTIFY" = "true" ]; then node monitor.mjs; exit 0; fi
           for ph in "Phase 1" "Phase 2" "Phase 3" "Phase 4"; do
             PHASE="$ph" node monitor.mjs || true
           done

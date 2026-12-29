@@ -113,6 +113,21 @@ async function notify(title, body, clickUrl) {
     });
     sent.push("ntfy");
   }
+  if (process.env.ZAPI_INSTANCE_ID && process.env.ZAPI_TOKEN && process.env.WHATSAPP_PHONE) {
+    const r = await fetch(
+      `https://api.z-api.io/instances/${process.env.ZAPI_INSTANCE_ID}/token/${process.env.ZAPI_TOKEN}/send-text`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(process.env.ZAPI_CLIENT_TOKEN ? { "Client-Token": process.env.ZAPI_CLIENT_TOKEN } : {}),
+        },
+        body: JSON.stringify({ phone: process.env.WHATSAPP_PHONE, message: `*${title}*\n\n${body}` }),
+      }
+    );
+    if (r.ok) sent.push("whatsapp");
+    else console.log(`WhatsApp: erro HTTP ${r.status}`);
+  }
   if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
     await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST",
@@ -133,6 +148,11 @@ async function notify(title, body, clickUrl) {
 }
 
 async function main() {
+  if (process.env.TEST_NOTIFY === "true") {
+    const via = await notify("Monitor de skin ligado", "Vou te avisar aqui quando a Butterfly Gamma Doppler FN aparecer por até R$ 6.825 (alvo R$ 6.500) na Skinport ou na Lis-Skins.");
+    console.log("Teste enviado via", via.join(", "));
+    return;
+  }
   const limit = CFG.targetBRL * (1 + CFG.marginPct / 100);
   console.log(`Item: ${phaseName}`);
   console.log(`Alvo: ${brl(CFG.targetBRL)} | avisa abaixo de ${brl(limit)}\n`);
