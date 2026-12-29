@@ -126,7 +126,7 @@ async function notify(title, body, clickUrl) {
       }
     );
     if (r.ok) sent.push("whatsapp");
-    else console.log(`WhatsApp: erro HTTP ${r.status}`);
+    else console.log(`WhatsApp: erro HTTP ${r.status} ${(await r.text()).slice(0, 300)}`);
   }
   if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
     await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
